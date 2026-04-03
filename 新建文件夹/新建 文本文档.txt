@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>AI情绪安慰系统</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:#f0f5ff;font-family:"微软雅黑";padding:20px;}
+        .info-bar{background:#0066cc;color:white;padding:15px;text-align:center;font-size:20px;font-weight:bold;border-radius:8px;margin-bottom:20px;}
+        .container{max-width:800px;margin:0 auto;background:white;padding:30px;border-radius:12px;box-shadow:0 0 15px #ddd;}
+        textarea{width:100%;height:120px;padding:10px;font-size:16px;margin:15px 0;border:1px solid #ccc;border-radius:6px;}
+        .param-box{background:#f8f9fa;padding:15px;border-radius:6px;margin:15px 0;}
+        button{padding:12px 30px;background:#0066cc;color:white;border:none;border-radius:6px;font-size:16px;cursor:pointer;margin:5px;}
+        #result{margin-top:20px;padding:15px;border:1px solid #eee;border-radius:6px;min-height:80px;}
+    </style>
+</head>
+<body>
+    <!-- 固定展示学号姓名 -->
+    <div class="info-bar">学号：423240621 &nbsp;&nbsp; 姓名：陈峰</div>
+
+    <div class="container">
+        <h2>?? AI实时情绪分析 & 语音安慰助手</h2>
+
+        <div class="param-box">
+            <h4>参数调节区（可优化调试）</h4>
+            <label>语音音量：</label>
+            <input type="range" id="vol" min="1" max="10" value="5">
+            <span id="volVal">5</span>
+        </div>
+
+        <textarea id="userText" placeholder="在这里输入你的心情，比如：今天好难过 / 我特别开心考上了..."></textarea>
+
+        <button onclick="sendAnalyze()">开始AI情绪分析</button>
+        <button onclick="playVoice()">语音朗读安慰</button>
+
+        <div id="result">等待分析结果...</div>
+    </div>
+
+    <script>
+        // 音量参数实时显示
+        const volInput = document.getElementById('vol');
+        const volVal = document.getElementById('volVal');
+        volInput.oninput = ()=> volVal.innerText = volInput.value;
+
+        let lastAudioUrl = "";
+
+        // 提交后端分析
+        function sendAnalyze(){
+            let text = document.getElementById('userText').value;
+            let vol = volInput.value;
+            fetch("/analyze",{
+                method:"POST",
+                body:JSON.stringify({text:text,vol:vol}),
+                headers:{"Content-Type":"application/json"}
+            })
+            .then(res=>res.json())
+            .then(data=>{
+                document.getElementById('result').innerHTML = 
+                `情绪判定：${data.emotion}<br>AI安慰回复：${data.reply}`;
+                lastAudioUrl = data.audio_url;
+            })
+        }
+
+        // 播放语音
+        function playVoice(){
+            if(lastAudioUrl){
+                let a = new Audio(lastAudioUrl);
+                a.play();
+            }else{alert("请先进行情绪分析！")}
+        }
+    </script>
+</body>
+</html>
